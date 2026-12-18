@@ -189,22 +189,22 @@ class YtDlpService extends ChangeNotifier {
       await _downloadTo(_windowsFfmpegZip, tmp, onProgress, resetProgress: true);
       final bytes = File(tmp).readAsBytesSync();
       final archive = ZipDecoder().decodeBytes(bytes);
-      String? targetName;
+      var foundFfmpeg = false;
       for (final f in archive.files) {
+        // Zip entries always use '/' separators.
+        final baseName = f.name.split('/').last;
         if (f.isFile &&
-            (f.name.endsWith('bin/ffmpeg.exe') ||
-                f.name.endsWith('bin/ffprobe.exe'))) {
-          targetName = f.name.split(Platform.pathSeparator).last;
-          final out =
-              '${await supportDir()}${Platform.pathSeparator}$targetName';
+            (baseName == 'ffmpeg.exe' || baseName == 'ffprobe.exe')) {
+          final out = '${await supportDir()}${Platform.pathSeparator}$baseName';
           final data = f.content as List<int>;
           File(out).writeAsBytesSync(data);
+          if (baseName == 'ffmpeg.exe') foundFfmpeg = true;
         }
       }
       try {
         File(tmp).deleteSync();
       } catch (_) {}
-      if (targetName == null) throw Exception('EXTRACT_FAILED');
+      if (!foundFfmpeg) throw Exception('EXTRACT_FAILED');
       ffmpegInstalled = (await ffmpegPath()) != null;
     } finally {
       busy = false;
