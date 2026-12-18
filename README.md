@@ -43,7 +43,7 @@ YouTube and thousands of websites.
 
 | Platform | Status |
 | --- | --- |
-| **Windows 10/11** | ✅ Prebuilt `.exe`: [Releases v1.0.0](https://github.com/ialjbori6-cloud/turbodl/releases/tag/v1.0.0) |
+| **Windows 10/11** | ✅ Prebuilt `.zip` (extract & run `turbodl.exe`): [Releases v1.0.0](https://github.com/ialjbori6-cloud/turbodl/releases/tag/v1.0.0) |
 | **Android** | ✅ Prebuilt `.apk`: [Releases v1.0.0](https://github.com/ialjbori6-cloud/turbodl/releases/tag/v1.0.0) (direct file downloads; yt-dlp/ffmpeg video tools are desktop-only) |
 | **iOS / iPadOS** | 🔨 Source ready — build with Xcode on macOS |
 | **Linux / macOS** | 🔨 Build from source (`flutter build linux` / `macos`) |
