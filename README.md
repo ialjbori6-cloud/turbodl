@@ -43,8 +43,8 @@ YouTube and thousands of websites.
 
 | Platform | Status |
 | --- | --- |
-| **Windows 10/11** | ✅ Prebuilt `.exe` available in [Releases](../../releases) |
-| **Android** | ✅ APK available in [Releases](../../releases) (direct downloads; see note) |
+| **Windows 10/11** | ✅ Prebuilt `.exe`: [Releases v1.0.0](https://github.com/ialjbori6-cloud/turbodl/releases/tag/v1.0.0) |
+| **Android** | 🔨 Build from source (`flutter build apk`) |
 | **iOS / iPadOS** | 🔨 Source ready — build with Xcode on macOS |
 | **Linux / macOS** | 🔨 Build from source (`flutter build linux` / `macos`) |
 
@@ -61,7 +61,7 @@ Requirements: [Flutter 3.x](https://docs.flutter.dev/get-started/install), and f
 Windows builds Visual Studio 2022 with the "Desktop development with C++" workload.
 
 ```bash
-git clone https://github.com/<you>/turbodl.git
+git clone https://github.com/ialjbori6-cloud/turbodl.git
 cd turbodl
 flutter pub get
 flutter run -d windows          # run in debug

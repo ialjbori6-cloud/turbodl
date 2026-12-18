@@ -37,6 +37,7 @@ class DownloadEngine {
   int _markUs = 0;
   int _markBytes = 0;
   bool _stopped = false;
+  bool _dirty = false;
   String? _partPath;
 
   Future<void> start() async {
@@ -111,6 +112,13 @@ class DownloadEngine {
     }
 
     onProgress();
+
+    // Open one handle per segment. Append mode does NOT truncate, so resumed
+    // downloads keep the bytes already on disk (verified by tests).
+    for (var i = 0; i < task.segments.length; i++) {
+      _handles.add(File(_partPath!).openSync(mode: FileMode.append));
+    }
+
     _sw = Stopwatch()..start();
     _speedTimer = Timer.periodic(const Duration(milliseconds: 500), (_) {
       final elapsed = _sw!.elapsedMicroseconds - _markUs;
@@ -120,6 +128,15 @@ class DownloadEngine {
         _markUs = _sw!.elapsedMicroseconds;
         _markBytes = _bytesWindow;
         onProgress();
+      }
+      // Commit buffered writes so persisted progress never exceeds disk.
+      if (_dirty) {
+        for (final h in _handles) {
+          try {
+            h.flushSync();
+          } catch (_) {}
+        }
+        _dirty = false;
       }
     });
 
@@ -306,13 +323,7 @@ class DownloadEngine {
         final done = seg.end > 0 && seg.downloaded >= (seg.end - seg.start);
         if (done) return;
 
-        RandomAccessFile raf;
-        if (index >= _handles.length) {
-          raf = File(_partPath!).openSync(mode: FileMode.write);
-          _handles.add(raf);
-        } else {
-          raf = _handles[index];
-        }
+        final raf = _handles[index];
 
         final req = await _client!.getUrl(uri);
         req.followRedirects = true;
@@ -340,6 +351,7 @@ class DownloadEngine {
           if (_stopped || task.state != TaskState.running) break;
           raf.setPositionSync(seg.start + seg.downloaded);
           raf.writeFromSync(chunk);
+          _dirty = true;
           seg.downloaded += chunk.length;
           _bytesWindow += chunk.length;
           await _throttle(chunk.length);
