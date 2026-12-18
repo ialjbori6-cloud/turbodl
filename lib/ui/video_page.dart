@@ -76,6 +76,26 @@ class _VideoPageState extends State<VideoPage> {
     }
   }
 
+  Future<void> _installTool() async {
+    final ytdlp = context.read<YtDlpService>();
+    setState(() {
+      _error = null;
+      _toolFrac = 0;
+    });
+    try {
+      await ytdlp.ensureYtDlp(onProgress: (f) {
+        if (mounted) setState(() => _toolFrac = f);
+      });
+    } catch (e) {
+      if (mounted) {
+        setState(() =>
+            _error = e.toString().replaceFirst('Exception: ', ''));
+      }
+    } finally {
+      if (mounted) setState(() => _toolFrac = null);
+    }
+  }
+
   Future<void> _analyze() async {
     final s = StringsScope.of(context);
     final url = _urlCtrl.text.trim();
@@ -94,7 +114,7 @@ class _VideoPageState extends State<VideoPage> {
       _loading = true;
       _error = null;
       _info = null;
-      _toolFrac = 0;
+      _toolFrac = ytdlp.ytDlpInstalled ? null : 0;
     });
     try {
       if (!ytdlp.ytDlpInstalled) {
@@ -355,7 +375,7 @@ class _VideoPageState extends State<VideoPage> {
               subtitle: Text(s.installYtDlpHint),
               trailing: FilledButton(
                 onPressed:
-                    ytdlp.busy ? null : () => _analyze(),
+                    ytdlp.busy ? null : _installTool,
                 child: Text(s.installYtDlp),
               ),
             ),
