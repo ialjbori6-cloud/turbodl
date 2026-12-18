@@ -1,0 +1,196 @@
+/// All UI strings in English and Arabic.
+class Strings {
+  const Strings(this.isAr);
+  final bool isAr;
+
+  String get appName => isAr ? 'توربو دي إل' : 'TurboDL';
+  String get tagline =>
+      isAr ? 'مدير تحميل سريع وقوي' : 'Fast & powerful download manager';
+
+  // Navigation
+  String get navDownloads => isAr ? 'التحميلات' : 'Downloads';
+  String get navVideo => isAr ? 'رابط فيديو' : 'Video link';
+  String get navSettings => isAr ? 'الإعدادات' : 'Settings';
+
+  // Common
+  String get cancel => isAr ? 'إلغاء' : 'Cancel';
+  String get start => isAr ? 'ابدأ' : 'Start';
+  String get close => isAr ? 'إغلاق' : 'Close';
+  String get save => isAr ? 'حفظ' : 'Save';
+  String get retry => isAr ? 'إعادة المحاولة' : 'Retry';
+  String get remove => isAr ? 'إزالة' : 'Remove';
+  String get delete => isAr ? 'حذف' : 'Delete';
+  String get paste => isAr ? 'لصق' : 'Paste';
+  String get copied => isAr ? 'تم النسخ' : 'Copied';
+  String get error => isAr ? 'خطأ' : 'Error';
+  String get success => isAr ? 'تم' : 'Done';
+  String get yes => isAr ? 'نعم' : 'Yes';
+  String get no => isAr ? 'لا' : 'No';
+  String get loading => isAr ? 'جارٍ التحميل...' : 'Loading...';
+  String get unknown => isAr ? 'غير معروف' : 'Unknown';
+
+  // Downloads page
+  String get emptyTitle => isAr ? 'لا توجد تحميلات بعد' : 'No downloads yet';
+  String get emptyHint => isAr
+      ? 'اضغط + لإضافة رابط تحميل، أو افتح تبويب "رابط فيديو" لتحميل الفيديو والصوت'
+      : 'Press + to add a download link, or open the "Video link" tab to download video & audio';
+  String get addDownload => isAr ? 'إضافة تحميل' : 'Add download';
+  String get pauseAll => isAr ? 'إيقاف الكل' : 'Pause all';
+  String get resumeAll => isAr ? 'استئناف الكل' : 'Resume all';
+  String get clearCompleted => isAr ? 'مسح المكتمل' : 'Clear finished';
+  String get totalSpeed => isAr ? 'السرعة الكلية' : 'Total speed';
+
+  // Task states
+  String get stateQueued => isAr ? 'في الانتظار' : 'Queued';
+  String get stateRunning => isAr ? 'جارٍ التحميل' : 'Downloading';
+  String get statePaused => isAr ? 'متوقف مؤقتاً' : 'Paused';
+  String get stateCompleted => isAr ? 'مكتمل' : 'Completed';
+  String get stateFailed => isAr ? 'فشل' : 'Failed';
+  String get stateCanceled => isAr ? 'ملغي' : 'Canceled';
+
+  // Task actions
+  String get actionPause => isAr ? 'إيقاف مؤقت' : 'Pause';
+  String get actionResume => isAr ? 'استئناف' : 'Resume';
+  String get actionCancel => isAr ? 'إلغاء التحميل' : 'Cancel download';
+  String get actionOpenFile => isAr ? 'فتح الملف' : 'Open file';
+  String get actionOpenFolder => isAr ? 'فتح المجلد' : 'Open folder';
+  String get actionCopyLink => isAr ? 'نسخ الرابط' : 'Copy link';
+  String get confirmRemove => isAr
+      ? 'هل تريد إزالة هذا التحميل من القائمة؟'
+      : 'Remove this download from the list?';
+  String get confirmDeleteFile => isAr
+      ? 'هل تريد حذف الملف من القرص أيضاً؟'
+      : 'Also delete the file from disk?';
+
+  // Add dialog
+  String get urlLabel => isAr ? 'رابط التحميل' : 'Download URL';
+  String get urlHint =>
+      isAr ? 'https://example.com/file.zip' : 'https://example.com/file.zip';
+  String get fileNameLabel => isAr ? 'اسم الملف (اختياري)' : 'File name (optional)';
+  String get folderLabel => isAr ? 'حفظ في' : 'Save to';
+  String get invalidUrl => isAr ? 'الرابط غير صالح' : 'Invalid URL';
+  String get started => isAr ? 'بدأ التحميل' : 'Download started';
+
+  // Video page
+  String get videoPasteHint => isAr
+      ? 'الصق رابط يوتيوب أو أي موقع فيديو هنا'
+      : 'Paste a YouTube or any video site link here';
+  String get analyze => isAr ? 'تحليل' : 'Analyze';
+  String get analyzing => isAr ? 'جارٍ تحليل الرابط...' : 'Analyzing link...';
+  String get videoInfo => isAr ? 'معلومات الفيديو' : 'Video info';
+  String get pickFormat => isAr ? 'اختر الجودة' : 'Choose quality';
+  String get videoFormats => isAr ? 'فيديو' : 'Video';
+  String get audioFormats => isAr ? 'صوت فقط' : 'Audio only';
+  String get download => isAr ? 'تحميل' : 'Download';
+  String get noFormats => isAr
+      ? 'لم يتم العثور على صيغ، تحقق من الرابط'
+      : 'No formats found, check the link';
+  String get needsFfmpeg => isAr
+      ? 'هذه الجودة تحتاج تثبيت ffmpeg للدمج'
+      : 'This quality requires ffmpeg for merging';
+  String get installFfmpeg => isAr ? 'تثبيت ffmpeg الآن' : 'Install ffmpeg now';
+  String get installing => isAr ? 'جارٍ التثبيت...' : 'Installing...';
+  String get ytDlpMissing => isAr
+      ? 'أداة تحميل الفيديو (yt-dlp) غير مثبتة'
+      : 'Video downloader tool (yt-dlp) is not installed';
+  String get installYtDlp => isAr ? 'تثبيت الأداة الآن' : 'Install tool now';
+  String get installYtDlpHint => isAr
+      ? 'تحتاج هذه الأداة مرة واحدة فقط، ستنزلها تلقائياً'
+      : 'Needed only once — it will be downloaded automatically';
+  String get bestQuality => isAr
+      ? 'أعلى جودة ممكنة (يحتاج ffmpeg)'
+      : 'Best possible quality (needs ffmpeg)';
+  String get onlyFirstFormat => isAr
+      ? 'سيتم تحميل أول صيغة فقط'
+      : 'Only the first format will be downloaded';
+  String get unsupportedLink => isAr
+      ? 'هذا الرابط غير مدعوم، جرّب رابط فيديو مباشر'
+      : 'Unsupported link, try a direct media URL';
+
+  // Settings
+  String get general => isAr ? 'عام' : 'General';
+  String get downloadFolder => isAr ? 'مجلد التحميلات' : 'Download folder';
+  String get changeFolder => isAr ? 'تغيير المجلد' : 'Change folder';
+  String get maxConcurrent => isAr
+      ? 'عدد التحميلات المتزامنة'
+      : 'Concurrent downloads';
+  String get segmentsPerDownload => isAr
+      ? 'عدد مقاطع التحميل (التسريع)'
+      : 'Segments per download (acceleration)';
+  String get speedLimit => isAr ? 'سرعة التحميل لكل مهمة' : 'Speed limit per task';
+  String get unlimited => isAr ? 'غير محدود' : 'Unlimited';
+  String get language => isAr ? 'اللغة' : 'Language';
+  String get systemLang => isAr ? 'حسب النظام' : 'System default';
+  String get english => 'English';
+  String get arabic => 'العربية';
+  String get theme => isAr ? 'المظهر' : 'Theme';
+  String get themeSystem => isAr ? 'النظام' : 'System';
+  String get themeLight => isAr ? 'فاتح' : 'Light';
+  String get themeDark => isAr ? 'داكن' : 'Dark';
+  String get tools => isAr ? 'أدوات التحميل' : 'Download tools';
+  String get ytDlpTool =>
+      isAr ? 'yt-dlp (تحميل الفيديو)' : 'yt-dlp (video downloading)';
+  String get ffmpegTool =>
+      isAr ? 'ffmpeg (دمج الصوت والفيديو)' : 'ffmpeg (merge audio & video)';
+  String get installed => isAr ? 'مثبت' : 'Installed';
+  String get notInstalled => isAr ? 'غير مثبت' : 'Not installed';
+  String get install => isAr ? 'تثبيت' : 'Install';
+  String get update => isAr ? 'تحديث' : 'Update';
+  String get about => isAr ? 'حول التطبيق' : 'About';
+  String get disclaimer => isAr
+      ? 'استخدم هذا التطبيق لتحميل الملفات التي تملك حقوقها أو المسموح بتحميلها فقط. احترم شروط استخدام المواقع وحقوق النشر.'
+      : 'Use this app only for files you own or are allowed to download. Respect website terms of service and copyright.';
+  String get version => isAr ? 'الإصدار' : 'Version';
+
+  // Errors
+  String errHttp(int code) => isAr
+      ? 'فشل التحميل، رمز الخطأ $code'
+      : 'Download failed, HTTP error $code';
+  String get errNetwork =>
+      isAr ? 'تعذر الاتصال بالخادم' : 'Could not connect to server';
+  String get errNoSpace => isAr
+      ? 'مساحة التخزين غير كافية'
+      : 'Not enough storage space';
+  String get errDir => isAr
+      ? 'تعذر إنشاء مجلد التحميل، تحقق من المسار'
+      : 'Could not create download folder, check the path';
+  String get errFileGone => isAr
+      ? 'الملف المؤقت اختفى، أعد التحميل من البداية'
+      : 'Temporary file is gone, restarting download';
+  String errYt(String msg) => isAr
+      ? 'فشل تحميل الفيديو: $msg'
+      : 'Video download failed: $msg';
+
+  /// Maps a symbolic error code stored on a task to a readable message.
+  String taskError(String code) {
+    if (code.startsWith('HTTP:')) {
+      final n = int.tryParse(code.substring(5)) ?? 0;
+      if (n == 404) {
+        return isAr ? 'الملف غير موجود (404)' : 'File not found (404)';
+      }
+      if (n == 403) {
+        return isAr
+            ? 'الخادم رفض الوصول (403)'
+            : 'Access denied by server (403)';
+      }
+      if (n == 416) {
+        return isAr ? 'نطاق التحميل غير صالح (416)' : 'Invalid range (416)';
+      }
+      return errHttp(n);
+    }
+    switch (code) {
+      case 'NETWORK':
+        return errNetwork;
+      case 'DIR':
+        return errDir;
+      case 'INVALID_URL':
+        return invalidUrl;
+      case 'UNSUPPORTED':
+        return unsupportedLink;
+      case 'YTDLP_INSTALL':
+        return ytDlpMissing;
+    }
+    if (code.startsWith('YTDLP:')) return errYt(code.substring(6));
+    return code;
+  }
+}
