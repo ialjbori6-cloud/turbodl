@@ -7,6 +7,7 @@ import 'package:provider/provider.dart';
 import '../core/settings_service.dart';
 import '../core/ytdlp_service.dart';
 import 'strings_scope.dart';
+import 'widgets.dart';
 
 class SettingsPage extends StatefulWidget {
   const SettingsPage({super.key});
@@ -68,8 +69,16 @@ class _SettingsPageState extends State<SettingsPage> {
     final scheme = Theme.of(context).colorScheme;
 
     return ListView(
-      padding: const EdgeInsets.fromLTRB(12, 12, 12, 90),
+      padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
       children: [
+        PageHeader(
+          title: s.navSettings,
+          subtitle: s.isAr
+              ? 'المظهر واللغة وأدوات تحميل الفيديو'
+              : 'Appearance, language and video download tools',
+          padding: const EdgeInsets.fromLTRB(0, 18, 0, 14),
+        ),
+
         // ---------------- General ----------------
         _sectionTitle(s.general),
         Card(
@@ -414,7 +423,7 @@ class _SettingsPageState extends State<SettingsPage> {
   }
 
   Widget _sectionTitle(String title) => Padding(
-        padding: const EdgeInsets.fromLTRB(6, 4, 6, 6),
+        padding: const EdgeInsets.fromLTRB(2, 4, 2, 6),
         child: Text(
           title,
           style: TextStyle(

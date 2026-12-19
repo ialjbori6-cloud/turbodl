@@ -7,6 +7,7 @@ import '../core/strings.dart';
 import '../core/utils.dart';
 import '../core/ytdlp_service.dart';
 import 'strings_scope.dart';
+import 'widgets.dart';
 
 class _FormatOption {
   _FormatOption({
@@ -299,115 +300,133 @@ class _VideoPageState extends State<VideoPage> {
     final scheme = Theme.of(context).colorScheme;
 
     return ListView(
-      padding: const EdgeInsets.fromLTRB(12, 12, 12, 90),
+      padding: const EdgeInsets.fromLTRB(0, 0, 0, 24),
       children: [
+        PageHeader(
+          title: s.navVideo,
+          subtitle: s.isAr
+              ? 'حلّل رابط يوتيوب أو أي موقع فيديو واختر الجودة للتحميل'
+              : 'Analyze a YouTube or any video site link and pick a quality',
+        ),
+
         // ---- URL input ----
-        Card(
-          child: Padding(
-            padding: const EdgeInsets.all(14),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    Expanded(
-                      child: TextField(
-                        controller: _urlCtrl,
-                        decoration: InputDecoration(
-                          labelText: s.navVideo,
-                          hintText: s.videoPasteHint,
-                          prefixIcon: const Icon(Icons.link_rounded),
-                          suffixIcon: IconButton(
-                            tooltip: s.paste,
-                            icon: const Icon(Icons.content_paste_rounded),
-                            onPressed: _paste,
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 20),
+          child: Card(
+            child: Padding(
+              padding: const EdgeInsets.all(14),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Expanded(
+                        child: TextField(
+                          controller: _urlCtrl,
+                          decoration: InputDecoration(
+                            labelText: s.navVideo,
+                            hintText: s.videoPasteHint,
+                            prefixIcon: const Icon(Icons.link_rounded),
+                            suffixIcon: IconButton(
+                              tooltip: s.paste,
+                              icon: const Icon(Icons.content_paste_rounded),
+                              onPressed: _paste,
+                            ),
                           ),
+                          onSubmitted: (_) => _analyze(),
                         ),
-                        onSubmitted: (_) => _analyze(),
                       ),
-                    ),
-                    const SizedBox(width: 10),
-                    FilledButton.icon(
-                      onPressed: _loading ? null : _analyze,
-                      icon: _loading
-                          ? const SizedBox(
-                              width: 16,
-                              height: 16,
-                              child:
-                                  CircularProgressIndicator(strokeWidth: 2))
-                          : const Icon(Icons.search_rounded),
-                      label: Text(s.analyze),
+                      const SizedBox(width: 10),
+                      FilledButton.icon(
+                        onPressed: _loading ? null : _analyze,
+                        icon: _loading
+                            ? const SizedBox(
+                                width: 16,
+                                height: 16,
+                                child:
+                                    CircularProgressIndicator(strokeWidth: 2))
+                            : const Icon(Icons.search_rounded),
+                        label: Text(s.analyze),
+                      ),
+                    ],
+                  ),
+                  if (_toolFrac != null) ...[
+                    const SizedBox(height: 12),
+                    LinearProgressIndicator(value: _toolFrac),
+                    const SizedBox(height: 6),
+                    Text(
+                      '${s.installing} ${(_toolFrac! * 100).toStringAsFixed(0)}%',
+                      style: TextStyle(fontSize: 12, color: scheme.outline),
                     ),
                   ],
-                ),
-                if (_toolFrac != null) ...[
-                  const SizedBox(height: 12),
-                  LinearProgressIndicator(value: _toolFrac),
-                  const SizedBox(height: 6),
-                  Text(
-                    '${s.installing} ${(_toolFrac! * 100).toStringAsFixed(0)}%',
-                    style: TextStyle(fontSize: 12, color: scheme.outline),
-                  ),
                 ],
-              ],
+              ),
             ),
           ),
         ),
         const SizedBox(height: 12),
 
-        // ---- Unsupported platform ----
-        if (!ytdlp.platformSupported)
-          _infoCard(
-            icon: Icons.info_outline_rounded,
-            color: scheme.tertiary,
-            title: s.unsupportedLink,
-            body: s.isAr
-                ? 'تحميل الملفات المباشر يعمل بالكامل على هذا الجهاز، أما تحميل الفيديو من يوتيوب فيحتاج نسخة سطح المكتب (ويندوز/ماك/لينكس).'
-                : 'Direct file downloads work fully on this device. YouTube/video downloading requires the desktop version (Windows/macOS/Linux).',
-          ),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 20),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              // ---- Unsupported platform ----
+              if (!ytdlp.platformSupported)
+                _infoCard(
+                  icon: Icons.info_outline_rounded,
+                  color: scheme.tertiary,
+                  title: s.unsupportedLink,
+                  body: s.isAr
+                      ? 'تحميل الملفات المباشر يعمل بالكامل على هذا الجهاز، أما تحميل الفيديو من يوتيوب فيحتاج نسخة سطح المكتب (ويندوز/ماك/لينكس).'
+                      : 'Direct file downloads work fully on this device. YouTube/video downloading requires the desktop version (Windows/macOS/Linux).',
+                ),
 
-        // ---- Tool install prompt ----
-        if (ytdlp.platformSupported && !ytdlp.ytDlpInstalled && !_loading)
-          Card(
-            child: ListTile(
-              leading: Icon(Icons.downloading_rounded, color: scheme.primary),
-              title: Text(s.ytDlpMissing),
-              subtitle: Text(s.installYtDlpHint),
-              trailing: FilledButton(
-                onPressed:
-                    ytdlp.busy ? null : _installTool,
-                child: Text(s.installYtDlp),
-              ),
-            ),
-          ),
+              // ---- Tool install prompt ----
+              if (ytdlp.platformSupported && !ytdlp.ytDlpInstalled && !_loading)
+                Card(
+                  child: ListTile(
+                    leading: Icon(Icons.downloading_rounded,
+                        color: scheme.primary),
+                    title: Text(s.ytDlpMissing),
+                    subtitle: Text(s.installYtDlpHint),
+                    trailing: FilledButton(
+                      onPressed: ytdlp.busy ? null : _installTool,
+                      child: Text(s.installYtDlp),
+                    ),
+                  ),
+                ),
 
-        // ---- Loading ----
-        if (_loading && _toolFrac == null)
-          const Padding(
-            padding: EdgeInsets.all(24),
-            child: Center(child: CircularProgressIndicator()),
-          ),
+              // ---- Loading ----
+              if (_loading && _toolFrac == null)
+                const Padding(
+                  padding: EdgeInsets.all(24),
+                  child: Center(child: CircularProgressIndicator()),
+                ),
 
-        // ---- Error ----
-        if (_error != null && !_loading)
-          _infoCard(
-            icon: Icons.error_outline_rounded,
-            color: scheme.error,
-            title: s.error,
-            body: _error!,
-            action: TextButton.icon(
-              onPressed: _analyze,
-              icon: const Icon(Icons.refresh_rounded),
-              label: Text(s.retry),
-            ),
-          ),
+              // ---- Error ----
+              if (_error != null && !_loading)
+                _infoCard(
+                  icon: Icons.error_outline_rounded,
+                  color: scheme.error,
+                  title: s.error,
+                  body: _error!,
+                  action: TextButton.icon(
+                    onPressed: _analyze,
+                    icon: const Icon(Icons.refresh_rounded),
+                    label: Text(s.retry),
+                  ),
+                ),
 
-        // ---- Video info ----
-        if (_info != null) ...[
-          _buildInfoCard(s, scheme),
-          const SizedBox(height: 12),
-          _buildFormatsCard(s, scheme),
-        ],
+              // ---- Video info ----
+              if (_info != null) ...[
+                _buildInfoCard(s, scheme),
+                const SizedBox(height: 12),
+                _buildFormatsCard(s, scheme),
+              ],
+            ],
+          ),
+        ),
       ],
     );
   }

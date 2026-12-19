@@ -142,6 +142,65 @@ class Strings {
       : 'Use this app only for files you own or are allowed to download. Respect website terms of service and copyright.';
   String get version => isAr ? 'الإصدار' : 'Version';
 
+  // ---- Redesign (sidebar / stats / status bar) ----
+  String get librarySection => isAr ? 'المكتبة' : 'LIBRARY';
+  String get categoriesSection => isAr ? 'الفئات' : 'CATEGORIES';
+
+  String get filterAll => isAr ? 'كل التحميلات' : 'All downloads';
+  String get filterInProgress => isAr ? 'جارٍ التحميل' : 'In progress';
+  String get filterUnfinished => isAr ? 'غير المكتملة' : 'Unfinished';
+  String get filterFinished => isAr ? 'المكتملة' : 'Finished';
+
+  String get catVideo => isAr ? 'فيديو' : 'Video';
+  String get catMusic => isAr ? 'موسيقى' : 'Music';
+  String get catDocuments => isAr ? 'مستندات' : 'Documents';
+  String get catPrograms => isAr ? 'برامج' : 'Programs';
+  String get catCompressed => isAr ? 'ملفات مضغوطة' : 'Compressed';
+  String get catImages => isAr ? 'صور' : 'Images';
+  String get catOther => isAr ? 'أخرى' : 'Other';
+
+  String get statActive => isAr ? 'نشط' : 'ACTIVE';
+  String get statQueued => isAr ? 'بالانتظار' : 'QUEUED';
+  String get statCompleted => isAr ? 'مكتمل' : 'COMPLETED';
+  String get statDownloaded => isAr ? 'تم التحميل' : 'DOWNLOADED';
+  String get totalTransferSpeed =>
+      isAr ? 'سرعة النقل الكلية' : 'TOTAL TRANSFER SPEED';
+  String get idle => isAr ? 'خامل' : 'idle';
+  String get activeWord => isAr ? 'نشط' : 'active';
+  String get shortQueued => isAr ? 'بالانتظار' : 'queued';
+  String get shortPaused => isAr ? 'متوقف' : 'paused';
+  String get shortFinished => isAr ? 'مكتمل' : 'finished';
+  String get downloadedWord => isAr ? 'تم تحميله' : 'downloaded';
+
+  String get nothingHere => isAr ? 'لا شيء هنا' : 'Nothing here';
+  String get emptyQueueTitle =>
+      isAr ? 'لا شيء في قائمة الانتظار' : 'Nothing in the queue';
+  String get emptyQueueHint => isAr
+      ? 'أفلت رابطاً في أي مكان بهذه الصفحة أو الصقه وسيقوم التطبيق بتقسيمه على اتصالات متعددة.'
+      : 'Drop a link anywhere on this page, or paste one and TurboDL will split it into parallel connections.';
+  String get addFirstDownload =>
+      isAr ? 'أضف أول تحميل' : 'Add your first download';
+  String get emptyFootnote => isAr
+      ? 'يدعم HTTP وHTTPS والاستئناف و16 اتصالاً لكل ملف'
+      : 'Supports HTTP, HTTPS, resume and 16 connections per file';
+  String get noResults =>
+      isAr ? 'لا توجد نتائج مطابقة' : 'Nothing matches your filters';
+  String get noResultsHint => isAr
+      ? 'جرّب مصطلح بحث آخر أو غيّر الفلتر'
+      : 'Try another search term or change the filter';
+
+  String get searchHint => isAr ? 'ابحث بالاسم أو الرابط' : 'Search by name or link';
+  String get newDownload => isAr ? 'تحميل جديد' : 'New download';
+  String get engineReady => isAr
+      ? 'المحرك جاهز — أفلت رابطاً للبدء'
+      : 'Engine ready — drop a link to begin';
+  String get localEngine => isAr ? 'محرك محلي' : 'local engine';
+  String get liveThroughput => isAr ? 'السرعة اللحظية' : 'Live throughput';
+  String get saveLocation => isAr ? 'موقع الحفظ' : 'SAVE LOCATION';
+
+  String downloadsCount(int n) =>
+      isAr ? '$n تحميل' : '$n download${n == 1 ? '' : 's'}';
+
   // Errors
   String errHttp(int code) => isAr
       ? 'فشل التحميل، رمز الخطأ $code'

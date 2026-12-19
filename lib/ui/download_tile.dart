@@ -9,6 +9,7 @@ import '../core/download_task.dart';
 import '../core/strings.dart';
 import '../core/utils.dart';
 import 'strings_scope.dart';
+import 'theme.dart';
 
 class DownloadTile extends StatelessWidget {
   const DownloadTile({super.key, required this.task});
@@ -29,128 +30,145 @@ class DownloadTile extends StatelessWidget {
     final stateText = _stateText(t, s);
     final color = _stateColor(t, scheme);
 
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(12, 10, 6, 10),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            SizedBox(
-              width: 40,
-              height: 40,
-              child: Stack(
-                alignment: Alignment.center,
-                children: [
-                  Icon(
-                    t.kind == TaskKind.video
-                        ? Icons.videocam_rounded
-                        : Icons.file_download_rounded,
-                    color: color,
-                    size: 30,
-                  ),
-                  if (t.state == TaskState.running)
-                    const SizedBox(
-                      width: 40,
-                      height: 40,
-                      child: CircularProgressIndicator(
-                          strokeWidth: 2),
-                    ),
-                  if (t.state == TaskState.completed)
-                    Icon(Icons.check_circle_rounded,
-                        color: scheme.primary, size: 22),
-                  if (t.state == TaskState.failed)
-                    Icon(Icons.error_rounded,
-                        color: scheme.error, size: 22),
-                ],
-              ),
+    final (tint, iconColor, icon) = _iconStyle(t, scheme, color);
+
+    return Container(
+      padding: const EdgeInsets.fromLTRB(12, 12, 6, 12),
+      decoration: BoxDecoration(
+        color: scheme.surfaceContainer,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: scheme.outlineVariant),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Container(
+            width: 42,
+            height: 42,
+            decoration: BoxDecoration(
+              color: tint,
+              borderRadius: BorderRadius.circular(11),
             ),
-            const SizedBox(width: 10),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    t.displayFileName,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(fontWeight: FontWeight.w600),
-                  ),
-                  const SizedBox(height: 6),
-                  ClipRRect(
-                    borderRadius: BorderRadius.circular(4),
-                    child: LinearProgressIndicator(
-                      value: progress >= 0 ? progress : null,
-                      minHeight: 6,
-                      backgroundColor: scheme.surfaceContainerHighest,
-                    ),
-                  ),
-                  const SizedBox(height: 6),
-                  Wrap(
-                    spacing: 10,
-                    runSpacing: 2,
-                    children: [
-                      Text(stateText,
-                          style: TextStyle(
-                              fontSize: 12,
-                              fontWeight: FontWeight.w600,
-                              color: color)),
-                      if (t.totalBytes > 0)
-                        Text(
-                          '${formatBytes(t.downloaded, ar: s.isAr)} / ${formatBytes(t.totalBytes, ar: s.isAr)}',
-                          style: _metaStyle(scheme),
-                        ),
-                      if (t.state == TaskState.running)
-                        Text(formatSpeed(t.speed, ar: s.isAr),
-                            style: _metaStyle(scheme)),
-                      if (t.state == TaskState.running && t.etaSeconds > 0)
-                        Text(
-                          'ETA ${formatEta(t.etaSeconds, ar: s.isAr)}',
-                          style: _metaStyle(scheme),
-                        ),
-                      if (t.kind == TaskKind.direct && t.totalBytes <= 0)
-                        Text(hostOf(t.url), style: _metaStyle(scheme)),
-                    ],
-                  ),
-                  if (t.state == TaskState.failed && t.error != null) ...[
-                    const SizedBox(height: 4),
-                    Text(
-                      s.taskError(t.error!),
-                      style: TextStyle(fontSize: 12, color: scheme.error),
-                    ),
-                  ],
-                ],
-              ),
-            ),
-            Column(
-              mainAxisSize: MainAxisSize.min,
+            child: Icon(icon, color: iconColor, size: 22),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                if (t.state == TaskState.running ||
-                    t.state == TaskState.queued)
-                  IconButton(
-                    tooltip: s.actionPause,
-                    icon: const Icon(Icons.pause_rounded),
-                    onPressed: () => manager.pauseTask(t),
-                  ),
-                if (t.state == TaskState.paused ||
-                    t.state == TaskState.failed)
-                  IconButton(
-                    tooltip: t.state == TaskState.failed
-                        ? s.retry
-                        : s.actionResume,
-                    icon: const Icon(Icons.play_arrow_rounded),
-                    onPressed: () => manager.resumeTask(t),
-                  ),
-                PopupMenuButton<_MenuAction>(
-                  tooltip: 'Menu',
-                  onSelected: (a) => _handleAction(a, context, manager, s),
-                  itemBuilder: (_) => _menuItems(context, t, s),
+                Text(
+                  t.displayFileName,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                      fontWeight: FontWeight.w600, fontSize: 14),
                 ),
+                const SizedBox(height: 8),
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(3),
+                  child: LinearProgressIndicator(
+                    value: progress >= 0 ? progress : null,
+                    minHeight: 6,
+                    backgroundColor: scheme.surfaceContainerHighest,
+                    color: color,
+                  ),
+                ),
+                const SizedBox(height: 8),
+                Wrap(
+                  spacing: 12,
+                  runSpacing: 3,
+                  children: [
+                    Text(stateText,
+                        style: TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w700,
+                            color: color)),
+                    if (t.totalBytes > 0)
+                      Text(
+                        '${formatBytes(t.downloaded, ar: s.isAr)} / ${formatBytes(t.totalBytes, ar: s.isAr)}',
+                        style: _metaStyle(scheme),
+                      ),
+                    if (t.state == TaskState.running)
+                      Text(formatSpeed(t.speed, ar: s.isAr),
+                          style: _metaStyle(scheme)),
+                    if (t.state == TaskState.running && t.etaSeconds > 0)
+                      Text(
+                        'ETA ${formatEta(t.etaSeconds, ar: s.isAr)}',
+                        style: _metaStyle(scheme),
+                      ),
+                    if (t.kind == TaskKind.direct && t.totalBytes <= 0)
+                      Text(hostOf(t.url), style: _metaStyle(scheme)),
+                  ],
+                ),
+                if (t.state == TaskState.failed && t.error != null) ...[
+                  const SizedBox(height: 5),
+                  Text(
+                    s.taskError(t.error!),
+                    style: TextStyle(fontSize: 12, color: scheme.error),
+                  ),
+                ],
               ],
             ),
-          ],
-        ),
+          ),
+          const SizedBox(width: 4),
+          Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (t.state == TaskState.running ||
+                  t.state == TaskState.queued)
+                IconButton(
+                  tooltip: s.actionPause,
+                  icon: const Icon(Icons.pause_rounded),
+                  onPressed: () => manager.pauseTask(t),
+                ),
+              if (t.state == TaskState.paused ||
+                  t.state == TaskState.failed)
+                IconButton(
+                  tooltip: t.state == TaskState.failed
+                      ? s.retry
+                      : s.actionResume,
+                  icon: const Icon(Icons.play_arrow_rounded),
+                  onPressed: () => manager.resumeTask(t),
+                ),
+              PopupMenuButton<_MenuAction>(
+                tooltip: 'Menu',
+                icon: const Icon(Icons.more_vert_rounded),
+                onSelected: (a) => _handleAction(a, context, manager, s),
+                itemBuilder: (_) => _menuItems(context, t, s),
+              ),
+            ],
+          ),
+        ],
       ),
     );
+  }
+
+  (Color, Color, IconData) _iconStyle(
+      DownloadTask t, ColorScheme scheme, Color stateColor) {
+    switch (t.state) {
+      case TaskState.completed:
+        return (kGreen.withValues(alpha: 0.16), kGreen,
+            Icons.check_rounded);
+      case TaskState.failed:
+        return (scheme.error.withValues(alpha: 0.16), scheme.error,
+            Icons.error_outline_rounded);
+      case TaskState.running:
+        return (kAccent.withValues(alpha: 0.16), kAccent,
+            t.kind == TaskKind.video
+                ? Icons.videocam_rounded
+                : Icons.file_download_rounded);
+      case TaskState.paused:
+        return (kAccentSoft.withValues(alpha: 0.16), kAccentSoft,
+            Icons.pause_rounded);
+      case TaskState.queued:
+      case TaskState.canceled:
+        final isVideo = t.kind == TaskKind.video;
+        return (
+          scheme.surfaceContainerHighest,
+          isVideo ? kAccent : scheme.outline,
+          isVideo ? Icons.videocam_rounded : Icons.insert_drive_file_rounded,
+        );
+    }
   }
 
   TextStyle _metaStyle(ColorScheme scheme) => TextStyle(
@@ -181,13 +199,13 @@ class DownloadTile extends StatelessWidget {
   Color _stateColor(DownloadTask t, ColorScheme scheme) {
     switch (t.state) {
       case TaskState.running:
-        return scheme.primary;
+        return kAccent;
       case TaskState.completed:
-        return scheme.primary;
+        return kGreen;
       case TaskState.failed:
         return scheme.error;
       case TaskState.paused:
-        return scheme.tertiary;
+        return kAccentSoft;
       case TaskState.queued:
       case TaskState.canceled:
         return scheme.outline;

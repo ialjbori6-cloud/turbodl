@@ -77,6 +77,44 @@ String hostOf(String url) {
   }
 }
 
+/// File categories shown in the sidebar (by extension).
+enum FileCategory { video, music, documents, programs, compressed, images, other }
+
+const _catExt = <FileCategory, Set<String>>{
+  FileCategory.video: {
+    'mp4', 'mkv', 'avi', 'mov', 'wmv', 'flv', 'webm', 'm4v', 'mpg', 'mpeg',
+    '3gp', 'ts', 'ogv',
+  },
+  FileCategory.music: {
+    'mp3', 'wav', 'flac', 'aac', 'ogg', 'oga', 'm4a', 'wma', 'opus', 'aiff',
+  },
+  FileCategory.documents: {
+    'pdf', 'doc', 'docx', 'xls', 'xlsx', 'ppt', 'pptx', 'txt', 'csv', 'rtf',
+    'odt', 'ods', 'odp', 'epub', 'mobi', 'md',
+  },
+  FileCategory.programs: {
+    'exe', 'msi', 'dmg', 'deb', 'rpm', 'apk', 'bat', 'cmd', 'com', 'scr',
+    'appimage', 'msix',
+  },
+  FileCategory.compressed: {
+    'zip', 'rar', '7z', 'tar', 'gz', 'bz2', 'xz', 'cab', 'iso', 'tgz', 'zst',
+  },
+  FileCategory.images: {
+    'jpg', 'jpeg', 'png', 'gif', 'bmp', 'svg', 'webp', 'ico', 'tiff', 'tif',
+    'avif', 'heic',
+  },
+};
+
+FileCategory categorizeFileName(String name) {
+  final dot = name.lastIndexOf('.');
+  if (dot <= 0 || dot == name.length - 1) return FileCategory.other;
+  final ext = name.substring(dot + 1).toLowerCase();
+  for (final entry in _catExt.entries) {
+    if (entry.value.contains(ext)) return entry.key;
+  }
+  return FileCategory.other;
+}
+
 bool looksLikeVideoUrl(String url) {
   final u = url.toLowerCase();
   const hosts = [

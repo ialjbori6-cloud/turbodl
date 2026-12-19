@@ -55,7 +55,7 @@ class SettingsService extends ChangeNotifier {
       segments: (prefs.getInt(_kSeg) ?? 8).clamp(1, 16),
       speedLimitKb: (prefs.getInt(_kLimit) ?? 0).clamp(0, 100 * 1024),
       localeCode: prefs.getString(_kLocale) ?? 'system',
-      themeMode: prefs.getString(_kTheme) ?? 'system',
+      themeMode: prefs.getString(_kTheme) ?? 'dark',
     );
   }
 

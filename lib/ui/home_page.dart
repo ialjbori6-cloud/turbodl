@@ -7,8 +7,10 @@ import '../core/utils.dart';
 import 'add_download_dialog.dart';
 import 'downloads_page.dart';
 import 'settings_page.dart';
+import 'sidebar.dart';
 import 'strings_scope.dart';
 import 'video_page.dart';
+import 'widgets.dart';
 
 class HomePage extends StatefulWidget {
   const HomePage({super.key});
@@ -19,8 +21,10 @@ class HomePage extends StatefulWidget {
 
 class _HomePageState extends State<HomePage> {
   int _index = 0;
+  LibraryFilter _filter = LibraryFilter.all;
+  CatFilter _category = CatFilter.none;
 
-  /// Lets the AppBar hand a pasted video URL to the video tab.
+  /// Lets the downloads page hand a pasted/dropped video URL to the video tab.
   final ValueNotifier<String?> pendingUrl = ValueNotifier<String?>(null);
 
   void _goTo(int i) => setState(() => _index = i);
@@ -58,89 +62,80 @@ class _HomePageState extends State<HomePage> {
   @override
   Widget build(BuildContext context) {
     final s = StringsScope.of(context);
-    final manager = context.watch<DownloadManager>();
+    final scheme = Theme.of(context).colorScheme;
     final wide = MediaQuery.sizeOf(context).width >= 900;
 
     final pages = [
-      DownloadsPage(onAdd: () => _showAddDialog()),
+      DownloadsPage(
+        filter: _filter,
+        category: _category,
+        onFilter: (f) => setState(() {
+          _filter = f;
+          _index = 0;
+        }),
+        onCategory: (c) => setState(() {
+          _category = c;
+          _index = 0;
+        }),
+        onOpenVideo: () => _goTo(1),
+        onOpenSettings: () => _goTo(2),
+        onAdd: _showAddDialog,
+        onPaste: _pasteAction,
+        onVideoDropped: (url) {
+          pendingUrl.value = url;
+          _goTo(1);
+        },
+      ),
       VideoPage(pendingUrl: pendingUrl),
       const SettingsPage(),
     ];
 
     final destinations = [
-      _dest(s.navDownloads, Icons.download_rounded),
-      _dest(s.navVideo, Icons.video_library_rounded),
-      _dest(s.navSettings, Icons.settings_rounded),
-    ];
-    final railDestinations = [
-      NavigationRailDestination(
-          icon: const Icon(Icons.download_rounded),
-          label: Text(s.navDownloads)),
-      NavigationRailDestination(
-          icon: const Icon(Icons.video_library_rounded),
-          label: Text(s.navVideo)),
-      NavigationRailDestination(
-          icon: const Icon(Icons.settings_rounded),
-          label: Text(s.navSettings)),
+      NavigationDestination(
+          icon: const Icon(Icons.download_rounded), label: s.navDownloads),
+      NavigationDestination(
+          icon: const Icon(Icons.video_library_rounded), label: s.navVideo),
+      NavigationDestination(
+          icon: const Icon(Icons.settings_rounded), label: s.navSettings),
     ];
 
-    return Scaffold(
-      appBar: AppBar(
-        title: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(s.appName,
-                style: const TextStyle(
-                    fontSize: 18, fontWeight: FontWeight.w700)),
-            Text(
-              '${s.tagline} • ${formatSpeed(manager.totalSpeed, ar: s.isAr)}',
-              style: TextStyle(
-                  fontSize: 11,
-                  color: Theme.of(context).colorScheme.outline),
-            ),
-          ],
-        ),
-        actions: [
-          IconButton(
-            tooltip: s.paste,
-            icon: const Icon(Icons.content_paste_go_rounded),
-            onPressed: _pasteAction,
-          ),
-          if (_index == 0) ...[
-            IconButton(
-              tooltip: s.pauseAll,
-              icon: const Icon(Icons.pause_circle_outline_rounded),
-              onPressed:
-                  manager.activeCount > 0 ? () => manager.pauseAll() : null,
-            ),
-            IconButton(
-              tooltip: s.resumeAll,
-              icon: const Icon(Icons.play_circle_outline_rounded),
-              onPressed: () => manager.resumeAll(),
-            ),
-            IconButton(
-              tooltip: s.clearCompleted,
-              icon: const Icon(Icons.cleaning_services_rounded),
-              onPressed: () => manager.clearFinished(),
-            ),
-          ],
-          const SizedBox(width: 8),
-        ],
-      ),
-      body: wide
-          ? Row(
-              children: [
-                NavigationRail(
-                  selectedIndex: _index,
-                  onDestinationSelected: _goTo,
-                  labelType: NavigationRailLabelType.all,
-                  destinations: railDestinations,
+    final body = wide
+        ? Row(
+            children: [
+              Sidebar(
+                filter: _filter,
+                category: _category,
+                onFilter: (f) => setState(() {
+                  _filter = f;
+                  _index = 0;
+                }),
+                onCategory: (c) => setState(() {
+                  _category = c;
+                  _index = 0;
+                }),
+              ),
+              VerticalDivider(width: 1, thickness: 1, color: scheme.outlineVariant),
+              Expanded(
+                child: Column(
+                  children: [
+                    Expanded(
+                        child: IndexedStack(index: _index, children: pages)),
+                    const EngineStatusBar(),
+                  ],
                 ),
-                const VerticalDivider(width: 1, thickness: 1),
-                Expanded(child: IndexedStack(index: _index, children: pages)),
-              ],
-            )
-          : IndexedStack(index: _index, children: pages),
+              ),
+            ],
+          )
+        : Column(
+            children: [
+              Expanded(child: IndexedStack(index: _index, children: pages)),
+              const EngineStatusBar(),
+            ],
+          );
+
+    return Scaffold(
+      backgroundColor: scheme.surface,
+      body: body,
       bottomNavigationBar: wide
           ? null
           : NavigationBar(
@@ -148,18 +143,8 @@ class _HomePageState extends State<HomePage> {
               onDestinationSelected: _goTo,
               destinations: destinations,
             ),
-      floatingActionButton: _index == 0
-          ? FloatingActionButton.extended(
-              onPressed: () => _showAddDialog(),
-              icon: const Icon(Icons.add),
-              label: Text(s.addDownload),
-            )
-          : null,
     );
   }
-
-  NavigationDestination _dest(String label, IconData icon) =>
-      NavigationDestination(icon: Icon(icon), label: label);
 
   Future<void> _showAddDialog() async {
     final manager = context.read<DownloadManager>();
