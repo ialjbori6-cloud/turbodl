@@ -71,6 +71,19 @@ class Strings {
   String get invalidUrl => isAr ? 'الرابط غير صالح' : 'Invalid URL';
   String get started => isAr ? 'بدأ التحميل' : 'Download started';
 
+  /// Shown in the add dialog when the pasted URL points at a video site.
+  String get videoLinkDetected => isAr
+      ? 'هذا رابط فيديو — سيُفتح في محلل الفيديو بدل التحميل المباشر'
+      : 'This is a video link — it will open in the video analyzer';
+  String get openedVideoAnalyzer => isAr
+      ? 'تم فتح محلل الفيديو لتحليل الرابط'
+      : 'Opened the video analyzer for this link';
+
+  /// Direct download received a web page instead of a file (e.g. YouTube).
+  String get errHtmlPage => isAr
+      ? 'الرابط يفتح صفحة ويب وليس ملفاً — استخدم تبويب الفيديو لروابط يوتيوب والمواقع المشابهة'
+      : 'This link opens a web page, not a file — use the Video tab for YouTube and similar links';
+
   // Video page
   String get videoPasteHint => isAr
       ? 'الصق رابط يوتيوب أو أي موقع فيديو هنا'
@@ -248,6 +261,8 @@ class Strings {
         return unsupportedLink;
       case 'YTDLP_INSTALL':
         return ytDlpMissing;
+      case 'HTML_PAGE':
+        return errHtmlPage;
     }
     if (code.startsWith('YTDLP:')) return errYt(code.substring(6));
     return code;

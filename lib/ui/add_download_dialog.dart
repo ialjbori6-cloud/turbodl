@@ -6,12 +6,21 @@ import 'package:provider/provider.dart';
 import '../core/settings_service.dart';
 import '../core/utils.dart';
 import 'strings_scope.dart';
+import 'theme.dart';
 
 class AddDownloadResult {
-  AddDownloadResult({required this.url, required this.fileName, this.saveDir});
+  AddDownloadResult(
+      {required this.url,
+      required this.fileName,
+      this.saveDir,
+      this.isVideo = false});
   final String url;
   final String fileName;
   final String? saveDir;
+
+  /// True when [url] points at a video site (YouTube...) — the caller should
+  /// route it to the video analyzer instead of downloading it directly.
+  final bool isVideo;
 }
 
 Future<AddDownloadResult?> showAddDownloadDialog(BuildContext context) {
@@ -61,6 +70,12 @@ class _AddDownloadDialogState extends State<_AddDownloadDialog> {
     super.dispose();
   }
 
+  /// Live check used to show the "video link" hint while typing.
+  bool get _isVideoUrl {
+    final u = _urlCtrl.text.trim();
+    return u.startsWith('http') && looksLikeVideoUrl(u);
+  }
+
   Future<void> _pickDir() async {
     final picked = await FilePicker.platform.getDirectoryPath(
       dialogTitle: 'Select folder',
@@ -89,6 +104,7 @@ class _AddDownloadDialogState extends State<_AddDownloadDialog> {
         url: url,
         fileName: name,
         saveDir: _dir.isEmpty ? null : _dir,
+        isVideo: looksLikeVideoUrl(url),
       ),
     );
   }
@@ -118,6 +134,32 @@ class _AddDownloadDialogState extends State<_AddDownloadDialog> {
               onChanged: (_) => setState(() => _error = null),
               onSubmitted: (_) => _submit(),
             ),
+            if (_isVideoUrl) ...[
+              const SizedBox(height: 10),
+              Container(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                decoration: BoxDecoration(
+                  color: kAccent.withValues(alpha: 0.12),
+                  borderRadius: BorderRadius.circular(10),
+                  border: Border.all(color: kAccent.withValues(alpha: 0.35)),
+                ),
+                child: Row(
+                  children: [
+                    const Icon(Icons.videocam_rounded,
+                        size: 16, color: kAccent),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        s.videoLinkDetected,
+                        style: const TextStyle(
+                            fontSize: 12, color: kAccent, height: 1.35),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
             const SizedBox(height: 12),
             TextField(
               controller: _nameCtrl,

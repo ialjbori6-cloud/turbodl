@@ -5,12 +5,14 @@ import 'download_task.dart';
 
 /// Result of probing the server before starting a download.
 class _Probe {
-  _Probe(this.totalBytes, this.acceptRanges, this.finalUrl, this.contentDisposition);
+  _Probe(this.totalBytes, this.acceptRanges, this.finalUrl,
+      this.contentDisposition, this.contentType);
 
   int totalBytes; // -1 = unknown
   bool acceptRanges;
   Uri finalUrl;
   String? contentDisposition;
+  String? contentType; // e.g. "text/html"
 }
 
 /// Multi-segment download engine (IDM-style acceleration).
@@ -56,6 +58,14 @@ class DownloadEngine {
 
     // Resolve file name if we don't have one yet.
     final probe = await _probeServer(uri);
+
+    // The server answered with a web page instead of a file (YouTube,
+    // login/consent page, error page...) — fail fast with a clear message
+    // instead of saving HTML junk named "host_timestamp".
+    if (_isHtml(probe.contentType) && !_looksLikeRealFile(uri, probe)) {
+      throw Exception('HTML_PAGE');
+    }
+
     if (task.fileName.isEmpty) {
       task.fileName = _nameFromProbe(uri, probe);
     }
@@ -267,16 +277,36 @@ class DownloadEngine {
         accept = true;
       }
       final disp = resp.headers.value('content-disposition');
+      final ctype = resp.headers.contentType?.mimeType;
       final finalUrl =
           resp.redirects.isNotEmpty ? resp.redirects.last.location : uri;
       // Drain so the connection can be closed cleanly.
       try {
         await resp.drain<void>();
       } catch (_) {}
-      return _Probe(total, accept, finalUrl, disp);
+      return _Probe(total, accept, finalUrl, disp, ctype);
     } finally {
       client.close(force: true);
     }
+  }
+
+  static bool _isHtml(String? mime) {
+    if (mime == null) return false;
+    final m = mime.toLowerCase();
+    return m.contains('text/html') || m.contains('application/xhtml');
+  }
+
+  /// True when the response still looks like an intentional file even if it
+  /// is served as HTML (explicit filename, or an .html path the user asked
+  /// for). Otherwise it is a web page, not a download.
+  static bool _looksLikeRealFile(Uri uri, _Probe probe) {
+    final disp = probe.contentDisposition;
+    if (disp != null &&
+        RegExp(r'filename\*?\s*=', caseSensitive: false).hasMatch(disp)) {
+      return true;
+    }
+    final p = probe.finalUrl.path.toLowerCase();
+    return p.endsWith('.html') || p.endsWith('.htm') || p.endsWith('.xhtml');
   }
 
   String _nameFromProbe(Uri uri, _Probe probe) {

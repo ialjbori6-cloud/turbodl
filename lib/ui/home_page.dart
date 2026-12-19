@@ -150,17 +150,28 @@ class _HomePageState extends State<HomePage> {
     final manager = context.read<DownloadManager>();
     final s = StringsScope.of(context);
     final result = await showAddDownloadDialog(context);
-    if (result != null) {
-      manager.addDirect(
-        url: result.url,
-        fileName: result.fileName,
-        saveDir: result.saveDir,
-      );
-      if (mounted) {
-        ScaffoldMessenger.of(context)
-          ..hideCurrentSnackBar()
-          ..showSnackBar(SnackBar(content: Text('${s.started}: ${result.url}')));
-      }
+    if (result == null || !mounted) return;
+
+    // Video sites can't be fetched as plain files — route them to the
+    // yt-dlp analyzer instead of downloading the HTML page.
+    if (result.isVideo) {
+      pendingUrl.value = result.url;
+      _goTo(1);
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(SnackBar(content: Text(s.openedVideoAnalyzer)));
+      return;
+    }
+
+    manager.addDirect(
+      url: result.url,
+      fileName: result.fileName,
+      saveDir: result.saveDir,
+    );
+    if (mounted) {
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(SnackBar(content: Text('${s.started}: ${result.url}')));
     }
   }
 

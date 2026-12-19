@@ -174,6 +174,85 @@ void main() {
         isFalse,
         reason: 'file must not be finalized while paused');
   });
+
+  test('a web page answer fails with HTML_PAGE instead of saving junk',
+      () async {
+    final page = _HtmlServer(
+        '<html><body>consent page</body></html>'.codeUnits);
+    await page.start();
+    addTearDown(page.stop);
+
+    final task = DownloadTask(
+      id: 't4',
+      url: 'http://127.0.0.1:${page.getPort()}/watch',
+      saveDir: tmpDir.path,
+      fileName: '',
+    );
+    task.state = TaskState.running;
+
+    final engine =
+        DownloadEngine(task: task, segmentCount: 1, onProgress: () {});
+
+    await expectLater(
+      engine.start(),
+      throwsA(predicate((e) => e.toString().contains('HTML_PAGE'))),
+      reason: 'HTML page must be rejected, not downloaded',
+    );
+    expect(tmpDir.listSync(), isEmpty,
+        reason: 'no .part or junk file may be left behind');
+  });
+
+  test('a real .html file link still downloads normally', () async {
+    final html = '<html><body>hello</body></html>';
+    final page = _HtmlServer(html.codeUnits);
+    await page.start();
+    addTearDown(page.stop);
+
+    final task = DownloadTask(
+      id: 't5',
+      url: 'http://127.0.0.1:${page.getPort()}/page.html',
+      saveDir: tmpDir.path,
+      fileName: '',
+    );
+    task.state = TaskState.running;
+
+    final engine =
+        DownloadEngine(task: task, segmentCount: 1, onProgress: () {});
+    await engine.start();
+
+    final out =
+        File('${tmpDir.path}${Platform.pathSeparator}page.html');
+    expect(out.existsSync(), isTrue);
+    expect(out.readAsStringSync(), html);
+  });
+}
+
+/// Serves a fixed body as `text/html` — like a web page answer.
+class _HtmlServer {
+  _HtmlServer(this.body);
+
+  final List<int> body;
+  late HttpServer _server;
+  int getPort() => _server.port;
+
+  Future<void> start() async {
+    _server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+    _server.listen((req) async {
+      try {
+        req.response.headers.contentType = ContentType.html;
+        req.response.headers.set('accept-ranges', 'bytes');
+        req.response.contentLength = body.length;
+        req.response.add(body);
+        await req.response.close();
+      } catch (_) {
+        try {
+          await req.response.close();
+        } catch (_) {}
+      }
+    });
+  }
+
+  Future<void> stop() => _server.close(force: true);
 }
 
 bool _sameBytes(List<int> a, List<int> b) {

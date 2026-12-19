@@ -8,6 +8,7 @@ import 'package:path_provider/path_provider.dart';
 import 'download_engine.dart';
 import 'download_task.dart';
 import 'settings_service.dart';
+import 'utils.dart';
 import 'ytdlp_service.dart';
 
 /// Orchestrates the download queue: direct multi-segment downloads and
@@ -43,6 +44,12 @@ class DownloadManager extends ChangeNotifier {
     String fileName = '',
     String? saveDir,
   }) {
+    // Video sites can't be fetched as plain files — their URLs answer with an
+    // HTML page. Convert into a yt-dlp video task (best quality) so the
+    // download still works even if a UI path forgets the analyzer.
+    if (looksLikeVideoUrl(url)) {
+      return addVideo(url: url, formatSpec: 'b', saveDir: saveDir);
+    }
     final t = DownloadTask(
       id: _newId(),
       url: url,
@@ -263,6 +270,8 @@ class DownloadManager extends ChangeNotifier {
         return 'DIR';
       case 'INVALID_URL':
         return 'INVALID_URL';
+      case 'HTML_PAGE':
+        return 'HTML_PAGE';
       case 'UNSUPPORTED_PLATFORM':
         return 'UNSUPPORTED';
       case 'YTDLP':
