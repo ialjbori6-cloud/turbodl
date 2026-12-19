@@ -284,6 +284,49 @@ class DownloadManager extends ChangeNotifier {
 
   Future<void> _runVideo(DownloadTask t) async {
     await ytdlp.ensureYtDlp();
+    // Disk/antivirus/network hiccups make yt-dlp fail transiently (e.g.
+    // OSError while opening the .part file). Retry before giving up.
+    var attempt = 0;
+    while (true) {
+      attempt++;
+      try {
+        await _runVideoAttempt(t, attempt);
+        return;
+      } catch (e) {
+        if (t.state != TaskState.running ||
+            attempt >= 3 ||
+            !_isTransientVideoError(e)) {
+          rethrow;
+        }
+        await Future.delayed(Duration(seconds: 2 * attempt));
+        if (t.state != TaskState.running) rethrow;
+      }
+    }
+  }
+
+  static bool _isTransientVideoError(Object e) {
+    final m = e.toString().toLowerCase();
+    const keys = [
+      'errno',
+      'network',
+      'timed out',
+      'timeout',
+      'temporary',
+      'connection',
+      'unreachable',
+      'reset by peer',
+      'broken pipe',
+      'name resolution',
+      'urlopen',
+      'fragment',
+      'http error 429',
+      'http error 5',
+    ];
+    return keys.any(m.contains);
+  }
+
+  Future<void> _runVideoAttempt(DownloadTask t, int attempt) async {
+    if (attempt > 1) _ytErrors.remove(t.id);
     final proc = await ytdlp.startDownload(
       url: t.url,
       formatSpec: t.formatId ?? 'b',

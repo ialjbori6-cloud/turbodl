@@ -100,6 +100,13 @@ class _VideoPageState extends State<VideoPage> {
   Future<void> _analyze() async {
     final s = StringsScope.of(context);
     final url = _urlCtrl.text.trim();
+    if (url.isEmpty) {
+      setState(() {
+        _error = s.pasteLinkFirst;
+        _info = null;
+      });
+      return;
+    }
     final uri = Uri.tryParse(url);
     if (uri == null ||
         !(uri.isScheme('http') || uri.isScheme('https')) ||
@@ -286,9 +293,9 @@ class _VideoPageState extends State<VideoPage> {
         ..hideCurrentSnackBar()
         ..showSnackBar(SnackBar(content: Text('${s.started}: ${info.title}')));
       setState(() {
+        // Keep the URL so a failed download can be re-analyzed with Retry.
         _info = null;
         _selectedSpec = null;
-        _urlCtrl.clear();
       });
     }
   }

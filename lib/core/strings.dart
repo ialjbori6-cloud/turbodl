@@ -69,6 +69,9 @@ class Strings {
   String get fileNameLabel => isAr ? 'اسم الملف (اختياري)' : 'File name (optional)';
   String get folderLabel => isAr ? 'حفظ في' : 'Save to';
   String get invalidUrl => isAr ? 'الرابط غير صالح' : 'Invalid URL';
+  String get pasteLinkFirst => isAr
+      ? 'الصق رابط الفيديو أولاً ثم اضغط تحليل'
+      : 'Paste a video link first, then press Analyze';
   String get started => isAr ? 'بدأ التحميل' : 'Download started';
 
   /// Shown in the add dialog when the pasted URL points at a video site.
@@ -229,9 +232,17 @@ class Strings {
   String get errFileGone => isAr
       ? 'الملف المؤقت اختفى، أعد التحميل من البداية'
       : 'Temporary file is gone, restarting download';
-  String errYt(String msg) => isAr
-      ? 'فشل تحميل الفيديو: $msg'
-      : 'Video download failed: $msg';
+  String errYt(String msg) {
+    // Disk/file-creation failures are often transient (antivirus, file lock).
+    if (msg.contains('Errno')) {
+      return isAr
+          ? 'تعذّر إنشاء الملف على القرص — قد يكون مؤقتاً، اضغط إعادة المحاولة'
+          : 'Could not create the file on disk — possibly transient, press Retry';
+    }
+    return isAr
+        ? 'فشل تحميل الفيديو: $msg'
+        : 'Video download failed: $msg';
+  }
 
   /// Maps a symbolic error code stored on a task to a readable message.
   String taskError(String code) {
