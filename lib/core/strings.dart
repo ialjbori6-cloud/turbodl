@@ -239,6 +239,12 @@ class Strings {
           ? 'تعذّر إنشاء الملف على القرص — قد يكون مؤقتاً، اضغط إعادة المحاولة'
           : 'Could not create the file on disk — possibly transient, press Retry';
     }
+    // Signed media URLs get refused intermittently (rate limit / expiry).
+    if (msg.contains('403') || msg.contains('401')) {
+      return isAr
+          ? 'رفض الخادم الوصول (403) — غالباً مؤقت، اضغط إعادة المحاولة بعد قليل'
+          : 'Server refused access (403) — usually temporary, press Retry in a moment';
+    }
     return isAr
         ? 'فشل تحميل الفيديو: $msg'
         : 'Video download failed: $msg';

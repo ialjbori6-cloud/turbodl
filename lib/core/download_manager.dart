@@ -298,7 +298,7 @@ class DownloadManager extends ChangeNotifier {
             !_isTransientVideoError(e)) {
           rethrow;
         }
-        await Future.delayed(Duration(seconds: 2 * attempt));
+        await Future.delayed(_retryDelay(attempt, e));
         if (t.state != TaskState.running) rethrow;
       }
     }
@@ -319,10 +319,23 @@ class DownloadManager extends ChangeNotifier {
       'name resolution',
       'urlopen',
       'fragment',
+      'http error 401',
+      'http error 403', // YouTube signs URLs per session: often transient
       'http error 429',
       'http error 5',
     ];
     return keys.any(m.contains);
+  }
+
+  /// Backoff before a retry: server-side refusals need a longer pause so we
+  /// do not hammer the host, local hiccups recover quickly.
+  static Duration _retryDelay(int attempt, Object e) {
+    final m = e.toString().toLowerCase();
+    final serverSide = m.contains('403') ||
+        m.contains('401') ||
+        m.contains('429') ||
+        m.contains('http error 5');
+    return Duration(seconds: serverSide ? 5 * attempt : 2 * attempt);
   }
 
   Future<void> _runVideoAttempt(DownloadTask t, int attempt) async {

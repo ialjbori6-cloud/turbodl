@@ -313,6 +313,14 @@ class YtDlpService extends ChangeNotifier {
       '--no-warnings',
       '--no-check-certificates',
       if (continuePartial) '--continue',
+      // Resilience: retry extractor/file-access/fragment failures before
+      // giving up (transient disk and CDN hiccups are common).
+      '--extractor-retries',
+      '3',
+      '--file-access-retries',
+      '3',
+      '--fragment-retries',
+      '10',
       '-f',
       format,
       '-o',
