@@ -33,8 +33,8 @@ class _HomePageState extends State<HomePage> {
     final s = StringsScope.of(context);
     final manager = context.read<DownloadManager>();
     final data = await Clipboard.getData(Clipboard.kTextPlain);
-    final text = data?.text?.trim();
-    if (text == null || text.isEmpty) {
+    final text = sanitizeUrl(data?.text ?? '');
+    if (text.isEmpty) {
       _snack(s.isAr ? 'الحافظة فارغة' : 'Clipboard is empty');
       return;
     }

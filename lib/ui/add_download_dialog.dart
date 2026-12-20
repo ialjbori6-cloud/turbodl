@@ -54,10 +54,8 @@ class _AddDownloadDialogState extends State<_AddDownloadDialog> {
   Future<void> _guessFromClipboard() async {
     try {
       final data = await Clipboard.getData(Clipboard.kTextPlain);
-      final text = data?.text?.trim();
-      if (text != null &&
-          text.startsWith('http') &&
-          _urlCtrl.text.isEmpty) {
+      final text = sanitizeUrl(data?.text ?? '');
+      if (text.startsWith('http') && _urlCtrl.text.isEmpty) {
         if (mounted) setState(() => _urlCtrl.text = text);
       }
     } catch (_) {}
@@ -72,7 +70,7 @@ class _AddDownloadDialogState extends State<_AddDownloadDialog> {
 
   /// Live check used to show the "video link" hint while typing.
   bool get _isVideoUrl {
-    final u = _urlCtrl.text.trim();
+    final u = sanitizeUrl(_urlCtrl.text);
     return u.startsWith('http') && looksLikeVideoUrl(u);
   }
 
@@ -88,7 +86,7 @@ class _AddDownloadDialogState extends State<_AddDownloadDialog> {
 
   void _submit() {
     final s = StringsScope.of(context);
-    final url = _urlCtrl.text.trim();
+    final url = sanitizeUrl(_urlCtrl.text);
     final uri = Uri.tryParse(url);
     if (uri == null ||
         !(uri.isScheme('http') || uri.isScheme('https')) ||

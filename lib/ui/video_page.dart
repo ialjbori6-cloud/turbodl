@@ -52,8 +52,8 @@ class _VideoPageState extends State<VideoPage> {
   }
 
   void _onPending() {
-    final url = widget.pendingUrl?.value;
-    if (url == null || url.isEmpty) return;
+    final url = sanitizeUrl(widget.pendingUrl?.value ?? '');
+    if (url.isEmpty) return;
     _urlCtrl.text = url;
     _analyze();
   }
@@ -67,8 +67,8 @@ class _VideoPageState extends State<VideoPage> {
 
   Future<void> _paste() async {
     final data = await Clipboard.getData(Clipboard.kTextPlain);
-    final text = data?.text?.trim();
-    if (text != null && text.isNotEmpty && mounted) {
+    final text = sanitizeUrl(data?.text ?? '');
+    if (text.isNotEmpty && mounted) {
       setState(() {
         _urlCtrl.text = text;
         _info = null;
@@ -99,7 +99,10 @@ class _VideoPageState extends State<VideoPage> {
 
   Future<void> _analyze() async {
     final s = StringsScope.of(context);
-    final url = _urlCtrl.text.trim();
+    // Drop invisible RTL/zero-width marks before validating: a single RLM
+    // makes Uri.tryParse fail and report "Invalid URL" for a good link.
+    final url = sanitizeUrl(_urlCtrl.text);
+    if (_urlCtrl.text != url) _urlCtrl.text = url;
     if (url.isEmpty) {
       setState(() {
         _error = s.pasteLinkFirst;
@@ -141,8 +144,7 @@ class _VideoPageState extends State<VideoPage> {
       });
     } catch (e) {
       if (!mounted) return;
-      setState(
-          () => _error = e.toString().replaceFirst('Exception: ', ''));
+      setState(() => _error = s.analyzeError(e));
     } finally {
       if (mounted) {
         setState(() {
@@ -283,7 +285,7 @@ class _VideoPageState extends State<VideoPage> {
     }
 
     manager.addVideo(
-      url: _urlCtrl.text.trim(),
+      url: sanitizeUrl(_urlCtrl.text),
       formatSpec: spec,
       title: info.title,
       videoId: info.id,
@@ -341,6 +343,19 @@ class _VideoPageState extends State<VideoPage> {
                             ),
                           ),
                           onSubmitted: (_) => _analyze(),
+                          // Editing the field invalidates whatever the card
+                          // below is showing — otherwise a stale "Invalid
+                          // URL" survives a fresh paste and looks like a
+                          // rejection of the new link.
+                          onChanged: (_) {
+                            if (_error != null || _info != null) {
+                              setState(() {
+                                _error = null;
+                                _info = null;
+                                _selectedSpec = null;
+                              });
+                            }
+                          },
                         ),
                       ),
                       const SizedBox(width: 10),

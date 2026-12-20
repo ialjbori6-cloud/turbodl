@@ -44,6 +44,9 @@ class DownloadManager extends ChangeNotifier {
     String fileName = '',
     String? saveDir,
   }) {
+    // Paste paths can carry invisible RTL/zero-width marks that break URL
+    // parsing — normalize once, here, so every caller benefits.
+    url = sanitizeUrl(url);
     // Video sites can't be fetched as plain files — their URLs answer with an
     // HTML page. Convert into a yt-dlp video task (best quality) so the
     // download still works even if a UI path forgets the analyzer.
@@ -73,7 +76,7 @@ class DownloadManager extends ChangeNotifier {
   }) {
     final t = DownloadTask(
       id: _newId(),
-      url: url,
+      url: sanitizeUrl(url),
       saveDir: saveDir ?? settings.downloadDir,
       kind: TaskKind.video,
       formatId: formatSpec,
@@ -295,16 +298,17 @@ class DownloadManager extends ChangeNotifier {
       } catch (e) {
         if (t.state != TaskState.running ||
             attempt >= 3 ||
-            !_isTransientVideoError(e)) {
+            !isTransientVideoError(e)) {
           rethrow;
         }
-        await Future.delayed(_retryDelay(attempt, e));
+        await Future.delayed(videoRetryDelay(attempt, e));
         if (t.state != TaskState.running) rethrow;
       }
     }
   }
 
-  static bool _isTransientVideoError(Object e) {
+  @visibleForTesting
+  static bool isTransientVideoError(Object e) {
     final m = e.toString().toLowerCase();
     const keys = [
       'errno',
@@ -323,18 +327,24 @@ class DownloadManager extends ChangeNotifier {
       'http error 403', // YouTube signs URLs per session: often transient
       'http error 429',
       'http error 5',
+      // YouTube's bot challenge comes and goes — a pause usually clears it.
+      'sign in to confirm',
+      'not a bot',
     ];
     return keys.any(m.contains);
   }
 
   /// Backoff before a retry: server-side refusals need a longer pause so we
   /// do not hammer the host, local hiccups recover quickly.
-  static Duration _retryDelay(int attempt, Object e) {
+  @visibleForTesting
+  static Duration videoRetryDelay(int attempt, Object e) {
     final m = e.toString().toLowerCase();
     final serverSide = m.contains('403') ||
         m.contains('401') ||
         m.contains('429') ||
-        m.contains('http error 5');
+        m.contains('http error 5') ||
+        m.contains('sign in to confirm') ||
+        m.contains('not a bot');
     return Duration(seconds: serverSide ? 5 * attempt : 2 * attempt);
   }
 

@@ -102,7 +102,7 @@ class _DownloadsPageState extends State<DownloadsPage> {
       } catch (_) {}
     }
     if (text == null || text.isEmpty) return null;
-    final token = text.trim().split(RegExp(r'\s+')).first;
+    final token = sanitizeUrl(text);
     if (token.startsWith('http://') || token.startsWith('https://')) {
       return token;
     }

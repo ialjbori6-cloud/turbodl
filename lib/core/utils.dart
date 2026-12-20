@@ -69,9 +69,45 @@ String uniqueFileName(String dir, String name) {
   return '$base (${DateTime.now().millisecondsSinceEpoch})$ext';
 }
 
+/// Invisible characters that survive a copy/paste out of an RTL (Arabic)
+/// context and break URL parsing.
+///
+/// A single RLM (U+200F) in front of a link makes `Uri.tryParse` return
+/// null, so the app rejected a perfectly valid YouTube URL with
+/// "Invalid URL"; a mark *inside* the URL parses but corrupts the host
+/// instead (`ww%E2%80%AEw.youtube.com`).
+final _invisibleChars = RegExp(
+    r'[\u0000-\u001f\u007f\u00ad\u061c\u180e\u200b-\u200f\u202a-\u202e'
+    r'\u2060-\u2064\u2066-\u2069\ufeff]');
+
+/// Returns a URL that is safe to hand to `Uri.parse` / yt-dlp.
+///
+/// Strips bidi, zero-width and control marks, then — because clipboard
+/// content often carries a title or a second line alongside the link —
+/// keeps the first token that is a real http(s) URL.
+///
+/// Splitting happens *before* the control-character sweep: newlines and
+/// tabs are valid separators, and erasing them first would fuse a title
+/// into the link (`Uphttps://...`) and hide the URL entirely.
+String sanitizeUrl(String raw) {
+  String? first;
+  for (final part in raw.split(RegExp(r'\s+'))) {
+    final token = part.replaceAll(_invisibleChars, '').trim();
+    if (token.isEmpty) continue;
+    first ??= token;
+    final u = Uri.tryParse(token);
+    if (u != null &&
+        (u.isScheme('http') || u.isScheme('https')) &&
+        u.host.isNotEmpty) {
+      return token;
+    }
+  }
+  return first ?? '';
+}
+
 String hostOf(String url) {
   try {
-    return Uri.parse(url).host;
+    return Uri.parse(sanitizeUrl(url)).host;
   } catch (_) {
     return url;
   }
@@ -140,7 +176,7 @@ bool looksLikeVideoUrl(String url) {
     'vk.com',
   ];
   try {
-    final host = Uri.parse(url).host.toLowerCase();
+    final host = Uri.parse(sanitizeUrl(url)).host.toLowerCase();
     return hosts.any((h) => host == h || host.endsWith('.$h'));
   } catch (_) {
     return hosts.any(u.contains);

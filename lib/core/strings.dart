@@ -233,11 +233,30 @@ class Strings {
       ? 'الملف المؤقت اختفى، أعد التحميل من البداية'
       : 'Temporary file is gone, restarting download';
   String errYt(String msg) {
+    final m = msg.toLowerCase();
     // Disk/file-creation failures are often transient (antivirus, file lock).
     if (msg.contains('Errno')) {
       return isAr
           ? 'تعذّر إنشاء الملف على القرص — قد يكون مؤقتاً، اضغط إعادة المحاولة'
           : 'Could not create the file on disk — possibly transient, press Retry';
+    }
+    // YouTube periodically challenges a client it thinks is automated.
+    // The check is intermittent, so the task is retried and we explain it.
+    if (m.contains('sign in to confirm') || m.contains('not a bot')) {
+      return isAr
+          ? 'يوتيوب يطلب تأكيد أنك لست روبوتاً — غالباً مؤقت. اضغط إعادة المحاولة بعد قليل، وسجّل الدخول إلى يوتيوب في متصفحك إن تكرر'
+          : 'YouTube is asking to confirm you are not a bot — usually temporary. Press Retry in a moment, and sign in to YouTube in your browser if it keeps happening';
+    }
+    // The link points at a removed, private or region-blocked video.
+    if (m.contains('video is unavailable') ||
+        m.contains('video unavailable') ||
+        m.contains('private video') ||
+        m.contains('has been removed') ||
+        m.contains('not available in your country') ||
+        m.contains('account associated with this video has been terminated')) {
+      return isAr
+          ? 'هذا الفيديو غير متاح — ربما حُذف أو خاص أو أُزيل. جرّب رابطاً آخر'
+          : 'This video is unavailable — it may be deleted, private or removed. Try another link';
     }
     // Signed media URLs get refused intermittently (rate limit / expiry).
     if (msg.contains('403') || msg.contains('401')) {
@@ -246,8 +265,41 @@ class Strings {
           : 'Server refused access (403) — usually temporary, press Retry in a moment';
     }
     return isAr
-        ? 'فشل تحميل الفيديو: $msg'
-        : 'Video download failed: $msg';
+        ? 'فشل تحميل الفيديو: ${_cleanYt(msg)}'
+        : 'Video download failed: ${_cleanYt(msg)}';
+  }
+
+  /// Strips yt-dlp boilerplate (severity prefix, wiki URLs) so a raw
+  /// extractor message stays readable inside the error card instead of
+  /// spilling a paragraph of English and hyperlinks into the UI.
+  static String _cleanYt(String msg) {
+    var s = msg.replaceAll(RegExp(r'^(ERROR|WARNING):\s*'), '');
+    // Drop clauses that only point at documentation ("See <url> for ...").
+    s = s.replaceAll(
+        RegExp(r'(?:also\s+)?see\s+https?://\S+\s*for\s+[^.]*\.?',
+            caseSensitive: false),
+        '');
+    s = s
+        .replaceAll(RegExp(r'https?://\S+'), '')
+        .replaceAll(RegExp(r'\s+'), ' ')
+        .trim();
+    if (s.length > 200) s = '${s.substring(0, 200)}…';
+    return s;
+  }
+
+  /// Localizes an exception raised while analyzing a video link.
+  String analyzeError(Object e) {
+    final raw = e.toString().replaceFirst('Exception: ', '').trim();
+    if (raw == 'UNSUPPORTED_PLATFORM') return unsupportedLink;
+    if (raw == 'YTDLP_INSTALL') return ytDlpMissing;
+    // yt-dlp reports failures as a raw "ERROR: ..." line on stderr.
+    final looksYt = raw.startsWith('ERROR:') ||
+        raw.startsWith('WARNING:') ||
+        raw.startsWith('[') ||
+        raw.toLowerCase().contains('sign in to confirm') ||
+        raw.toLowerCase().contains('video is unavailable');
+    if (looksYt) return errYt(raw);
+    return raw;
   }
 
   /// Maps a symbolic error code stored on a task to a readable message.
