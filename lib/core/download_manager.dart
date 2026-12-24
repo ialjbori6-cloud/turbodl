@@ -358,9 +358,18 @@ class DownloadManager extends ChangeNotifier {
     _procs[t.id] = proc;
 
     Future<void> consume(Stream<List<int>> stream) async {
-      await for (final line
-          in stream.transform(utf8.decoder).transform(const LineSplitter())) {
-        _onVideoLine(t, line);
+      try {
+        await for (final line in ytOutputLines(stream)) {
+          try {
+            _onVideoLine(t, line);
+          } catch (_) {
+            // Never abort the read: cancelling the subscription closes the
+            // pipe under yt-dlp's feet and it dies mid-download with
+            // "[Errno 22] Invalid argument".
+          }
+        }
+      } catch (_) {
+        // Stream closed with the process; ignore.
       }
     }
 
@@ -370,7 +379,7 @@ class DownloadManager extends ChangeNotifier {
         consume(proc.stderr),
       ]);
     } catch (_) {
-      // Stream closed with the process; ignore.
+      // Safety net; consume() is designed not to throw.
     }
     final code = await proc.exitCode;
 
@@ -381,6 +390,21 @@ class DownloadManager extends ChangeNotifier {
           ytdlp.findResultFile(t.saveDir, videoId: t.videoId);
       if (found != null) t.fileName = found;
       t.ytdlpPercent = 100;
+      // Show the real final size: the last progress line may describe only
+      // one stream of a merged video+audio download.
+      if (t.fileName.isNotEmpty) {
+        try {
+          final f =
+              File('${t.saveDir}${Platform.pathSeparator}${t.fileName}');
+          if (f.existsSync()) {
+            final len = f.lengthSync();
+            if (len > 0) {
+              t.totalBytes = len;
+              t.videoDownloaded = len;
+            }
+          }
+        } catch (_) {}
+      }
     } else {
       final err = _ytErrors[t.id] ?? 'exit $code';
       throw Exception('YTDLP:$err');
@@ -389,35 +413,77 @@ class DownloadManager extends ChangeNotifier {
 
   void _onVideoLine(DownloadTask t, String line) {
     if (line.trim().isEmpty) return;
+    final err = applyVideoLine(t, line);
+    if (err != null) _ytErrors[t.id] = err;
+    _notifyThrottled();
+  }
+
+  /// Applies one yt-dlp output line to [t] and returns its ERROR text, if
+  /// any. Exposed for tests.
+  @visibleForTesting
+  static String? applyVideoLine(DownloadTask t, String line) {
+    if (line.trim().isEmpty) return null;
+    double? v;
     final pct = RegExp(r'\[download\]\s+([\d.]+)%').firstMatch(line);
-    if (pct != null) {
-      final v = double.tryParse(pct.group(1)!);
-      if (v != null) {
-        t.ytdlpPercent = v;
-        _notifyThrottled();
+    if (pct != null) v = double.tryParse(pct.group(1)!);
+    if (v != null) t.ytdlpPercent = v;
+
+    // "[download]  50.7% of   19.48MiB at ..." — yt-dlp states the total
+    // size right next to the percentage; without it video tasks showed 0 B.
+    if (v != null) {
+      final of =
+          RegExp(r'\sof\s+~?\s*([\d.]+)\s*([KMG]i?B)\b').firstMatch(line);
+      if (of != null) {
+        final n = double.tryParse(of.group(1)!);
+        final total = n == null ? -1 : _unitBytes(of.group(2)!, n);
+        if (total > 0) {
+          t.totalBytes = total;
+          t.videoDownloaded = (total * v / 100).round();
+        }
       }
     }
+
     final spd = RegExp(r'at\s+([\d.]+)\s*([KMG]i?B)/s').firstMatch(line);
     if (spd != null) {
-      final v = double.tryParse(spd.group(1)!) ?? 0;
-      final unit = spd.group(2)!.toUpperCase();
-      final mult = unit.startsWith('G')
-          ? 1024 * 1024 * 1024
-          : unit.startsWith('M')
-              ? 1024 * 1024
-              : 1024;
-      t.speed = v * mult;
+      final n = double.tryParse(spd.group(1)!);
+      if (n != null) t.speed = _unitBytes(spd.group(2)!, n).toDouble();
     }
     final dest = RegExp(r'Destination:\s+(.+)').firstMatch(line);
     if (dest != null) {
       final p = dest.group(1)!.trim();
-      t.fileName = p.split(Platform.pathSeparator).last;
+      final name = p.split(Platform.pathSeparator).last;
+      // Skip locale-mangled names (they contain U+FFFD): the real Unicode
+      // name is picked up from disk by findResultFile on completion, and
+      // the title shows meanwhile.
+      if (!name.contains('\uFFFD')) t.fileName = name;
     }
     final err = RegExp(r'ERROR:\s*(.+)').firstMatch(line);
-    if (err != null) {
-      _ytErrors[t.id] = err.group(1)!.trim();
-    }
+    if (err != null) return err.group(1)!.trim();
+    return null;
   }
+
+  static int _unitBytes(String unit, double n) {
+    final u = unit.toUpperCase();
+    final mult = u.startsWith('G')
+        ? 1024 * 1024 * 1024
+        : u.startsWith('M')
+            ? 1024 * 1024
+            : 1024;
+    return (n * mult).round();
+  }
+
+  /// One line of yt-dlp's stdout/stderr.
+  ///
+  /// yt-dlp (Python) writes non-ASCII text in the Windows locale code page,
+  /// so its stream is NOT valid UTF-8 — e.g. the `ü` of "Türkiye" arrives as
+  /// the single byte 0xFC. A strict decoder throws on it, which cancels the
+  /// pipe subscription and kills yt-dlp mid-download with
+  /// "[Errno 22] Invalid argument". Decode leniently instead: invalid bytes
+  /// become U+FFFD and the stream stays open until EOF.
+  @visibleForTesting
+  static Stream<String> ytOutputLines(Stream<List<int>> stream) => stream
+      .transform(const Utf8Decoder(allowMalformed: true))
+      .transform(const LineSplitter());
 
   // ----------------------------------------------------------- persistence
 

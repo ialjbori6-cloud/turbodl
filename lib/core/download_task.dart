@@ -35,6 +35,7 @@ class DownloadTask {
     this.videoId,
     int? createdAt,
     this.speedLimit = 0,
+    this.videoDownloaded = 0,
   })  : segments = segments ?? [],
         createdAt = createdAt ?? DateTime.now().millisecondsSinceEpoch;
 
@@ -53,13 +54,17 @@ class DownloadTask {
   final int createdAt;
   int startedAt = 0;
   int speedLimit; // bytes/s, 0 = unlimited
+  /// Bytes downloaded so far for video tasks, parsed from yt-dlp's progress
+  /// lines. Persisted so a finished task keeps showing its real size after
+  /// an app restart.
+  int videoDownloaded;
 
   // Runtime only (not persisted):
   double speed = 0;
   double ytdlpPercent = -1; // 0..100 for video tasks
 
   int get downloaded {
-    if (kind == TaskKind.video) return 0;
+    if (kind == TaskKind.video) return videoDownloaded;
     var sum = 0;
     for (final s in segments) {
       sum += s.downloaded;
@@ -105,6 +110,7 @@ class DownloadTask {
         'videoId': videoId,
         'createdAt': createdAt,
         'speedLimit': speedLimit,
+        'videoDownloaded': videoDownloaded,
       };
 
   factory DownloadTask.fromJson(Map<String, dynamic> j) {
@@ -132,6 +138,7 @@ class DownloadTask {
       videoId: j['videoId'] as String?,
       createdAt: j['createdAt'] as int?,
       speedLimit: j['speedLimit'] as int? ?? 0,
+      videoDownloaded: j['videoDownloaded'] as int? ?? 0,
     );
   }
 }

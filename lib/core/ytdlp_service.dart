@@ -338,7 +338,14 @@ class YtDlpService extends ChangeNotifier {
       path,
       args,
       workingDirectory: saveDir,
-      environment: Platform.environment,
+      environment: {
+        ...Platform.environment,
+        // Ask Python for UTF-8 output. The reader also tolerates the raw
+        // locale encoding as a fallback (see DownloadManager.ytOutputLines),
+        // so the pipe stays open either way.
+        'PYTHONUTF8': '1',
+        'PYTHONIOENCODING': 'utf-8',
+      },
     );
   }
 
